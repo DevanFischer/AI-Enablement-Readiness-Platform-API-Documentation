@@ -1,0 +1,283 @@
+openapi: 3.0.3
+info:
+  title: AI Enablement Readiness Scoring API
+  description: |
+    Scores system-level AI enablement readiness, identifies the dominant constraint, and returns executive-ready outputs.
+  version: 1.0.0
+servers:
+- url: /
+paths:
+  /assessments/score:
+    post:
+      summary: Score an AI enablement readiness assessment
+      operationId: scoreAssessment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessmentInput"
+        required: true
+      responses:
+        "200":
+          description: Scored assessment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentOutput"
+components:
+  schemas:
+    AssessmentInput:
+      required:
+      - assessment
+      - org
+      - responses
+      type: object
+      properties:
+        org:
+          $ref: "#/components/schemas/AssessmentInput_org"
+        assessment:
+          $ref: "#/components/schemas/AssessmentInput_assessment"
+        responses:
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/RespondentResponse"
+    RespondentResponse:
+      required:
+      - items
+      - respondent_id
+      - role
+      type: object
+      properties:
+        respondent_id:
+          type: string
+        role:
+          type: string
+          enum:
+          - EXECUTIVE
+          - MANAGER
+          - IC
+        items:
+          minItems: 1
+          type: array
+          items:
+            $ref: "#/components/schemas/SurveyItem"
+        submitted_at:
+          type: string
+          format: date-time
+    SurveyItem:
+      required:
+      - construct_id
+      - item_id
+      - score
+      type: object
+      properties:
+        item_id:
+          type: string
+        construct_id:
+          type: string
+          enum:
+          - PSYCH_SAFETY
+          - INTERACTION_FLUENCY
+          - SAFE_USE
+          - WORKFLOW_INTEGRATION
+          - ADAPTIVE_LEARNING
+          - SYSTEM_COHERENCE
+          - REINFORCEMENT
+          - OUTCOME_TIME
+          - OUTCOME_QUALITY
+          - CONTEXT_ENERGY
+        score:
+          maximum: 7
+          minimum: 1
+          type: number
+    AssessmentOutput:
+      required:
+      - confidence
+      - dominant
+      - recommendations
+      - scores
+      - validity
+      - visualization
+      type: object
+      properties:
+        validity:
+          type: string
+          enum:
+          - VALID
+          - PARTIALLY_VALID
+          - INSUFFICIENT
+        confidence:
+          type: string
+          enum:
+          - NORMAL
+          - REDUCED
+          - LOW
+        scores:
+          $ref: "#/components/schemas/AssessmentOutput_scores"
+        dominant:
+          $ref: "#/components/schemas/AssessmentOutput_dominant"
+        recommendations:
+          $ref: "#/components/schemas/AssessmentOutput_recommendations"
+        visualization:
+          $ref: "#/components/schemas/AssessmentOutput_visualization"
+    AssessmentInput_org:
+      required:
+      - employee_count
+      - name
+      - org_id
+      type: object
+      properties:
+        org_id:
+          type: string
+        name:
+          type: string
+        employee_count:
+          minimum: 1
+          type: integer
+    AssessmentInput_assessment:
+      required:
+      - assessment_id
+      - started_at
+      - version
+      type: object
+      properties:
+        assessment_id:
+          type: string
+        version:
+          type: string
+          example: v1.0
+        started_at:
+          type: string
+          format: date-time
+        closed_at:
+          type: string
+          format: date-time
+    AssessmentOutput_scores_overall:
+      required:
+      - label
+      - raw_1_to_7
+      type: object
+      properties:
+        raw_1_to_7:
+          maximum: 7
+          minimum: 1
+          type: number
+        label:
+          type: string
+          enum:
+          - CONSTRAINED
+          - EMERGING
+          - ESTABLISHED
+          - SCALABLE
+    AssessmentOutput_scores_constructs:
+      required:
+      - construct_id
+      - normalized_0_to_100
+      - raw_1_to_7
+      type: object
+      properties:
+        construct_id:
+          type: string
+        raw_1_to_7:
+          type: number
+        normalized_0_to_100:
+          maximum: 100
+          minimum: 0
+          type: number
+    AssessmentOutput_scores:
+      required:
+      - constructs
+      - overall
+      type: object
+      properties:
+        overall:
+          $ref: "#/components/schemas/AssessmentOutput_scores_overall"
+        constructs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentOutput_scores_constructs"
+    AssessmentOutput_dominant:
+      required:
+      - air_flow_stage
+      - construct_id
+      type: object
+      properties:
+        air_flow_stage:
+          type: string
+          enum:
+          - ASSESS
+          - ALIGN
+          - ENABLE
+          - SUSTAIN
+        construct_id:
+          type: string
+        explanation:
+          type: string
+    AssessmentOutput_recommendations_top_3:
+      required:
+      - body
+      - target_roles
+      - title
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+        target_roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - EXECUTIVE
+            - MANAGER
+            - IC
+            - SYSTEM
+    AssessmentOutput_recommendations_do_not_do_next:
+      required:
+      - body
+      - title
+      type: object
+      properties:
+        title:
+          type: string
+        body:
+          type: string
+    AssessmentOutput_recommendations:
+      required:
+      - do_not_do_next
+      - top_3
+      type: object
+      properties:
+        top_3:
+          maxItems: 3
+          minItems: 3
+          type: array
+          items:
+            $ref: "#/components/schemas/AssessmentOutput_recommendations_top_3"
+        do_not_do_next:
+          $ref: "#/components/schemas/AssessmentOutput_recommendations_do_not_do_next"
+    AssessmentOutput_visualization_spider:
+      required:
+      - axis_order
+      - values
+      type: object
+      properties:
+        axis_order:
+          type: array
+          items:
+            type: string
+        values:
+          type: array
+          items:
+            maximum: 100
+            minimum: 0
+            type: number
+    AssessmentOutput_visualization:
+      required:
+      - spider
+      type: object
+      properties:
+        spider:
+          $ref: "#/components/schemas/AssessmentOutput_visualization_spider"
